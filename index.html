@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chiikawa 與朋友們的 2026 時事常識大冒險 - 進階版</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Google Fonts 引入可愛字型 -->
+    <link href="https://fonts.googleapis.com/css2?family=Chilanka&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Chilanka', 'ZCOOL KuaiLe', 'Microsoft JhengHei', sans-serif;
+            background-color: #FFFDF0;
+        }
+        .chiikawa-card {
+            box-shadow: 0 8px 0px #E6DBAA;
+            border: 3px solid #6B5B35;
+        }
+        .btn-bubbly {
+            box-shadow: 0 4px 0px #4A3E1E;
+            transition: all 0.1s ease;
+        }
+        .btn-bubbly:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0px #4A3E1E;
+        }
+        /* 隱藏滾動條但保持功能 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-3 sm:p-6 text-[#4A3E1E]">
+
+    <!-- 遊戲主容器 -->
+    <div id="game-container" class="w-full max-w-2xl bg-white rounded-3xl p-4 sm:p-6 border-4 border-[#6B5B35] chiikawa-card relative overflow-hidden">
+        
+        <!-- 頂部狀態欄 -->
+        <div class="flex flex-wrap justify-between items-center border-b-2 border-dashed border-[#6B5B35] pb-4 mb-4 gap-2">
+            <div>
+                <h1 class="text-xl sm:text-2xl font-bold text-[#FF85A2] flex items-center gap-1">
+                    <span>🌟</span> <span id="game-title-text">常常科時事大冒險</span>
+                </h1>
+                <p class="text-xs text-gray-500" id="mode-badge">目前模式: 全能冒險挑戰</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <!-- 金幣 -->
+                <div class="bg-[#FFF9C4] px-3 py-1.5 rounded-full border-2 border-[#6B5B35] flex items-center gap-1 font-bold">
+                    <span class="text-lg">💰</span>
+                    <span id="coin-count" class="text-sm sm:text-base">0</span>
+                </div>
+                <!-- 商店按鈕 -->
+                <button id="btn-shop" class="bg-[#B3E5FC] border-2 border-[#6B5B35] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold btn-bubbly cursor-pointer hover:bg-[#81D4FA]">
+                    🏬 補給商店
+                </button>
+            </div>
+        </div>
+
+        <!-- 角色選擇畫面 -->
+        <div id="view-char-select" class="block py-6 text-center">
+            <h2 class="text-lg sm:text-xl font-bold mb-4">請選擇你的冒險夥伴！</h2>
+            <div class="grid grid-cols-3 gap-3 mb-6">
+                <div onclick="selectCharacter('chiikawa')" class="char-opt bg-[#FFF0F5] border-2 border-[#6B5B35] rounded-2xl p-3 cursor-pointer hover:scale-105 transition-transform">
+                    <div class="text-4xl sm:text-5xl mb-1">🐹</div>
+                    <div class="font-bold text-sm">吉伊 (Chiikawa)</div>
+                    <div class="text-[10px] text-gray-500 mt-1">「哇哇…！」(貼心陪伴)</div>
+                </div>
+                <div onclick="selectCharacter('hachiware')" class="char-opt bg-[#E3F2FD] border-2 border-[#6B5B35] rounded-2xl p-3 cursor-pointer hover:scale-105 transition-transform">
+                    <div class="text-4xl sm:text-5xl mb-1">🐱</div>
+                    <div class="font-bold text-sm">小八 (Hachiware)</div>
+                    <div class="text-[10px] text-gray-500 mt-1">「不要緊的！」(樂觀講解)</div>
+                </div>
+                <div onclick="selectCharacter('usagi')" class="char-opt bg-[#FFF9C4] border-2 border-[#6B5B35] rounded-2xl p-3 cursor-pointer hover:scale-105 transition-transform">
+                    <div class="text-4xl sm:text-5xl mb-1">🐰</div>
+                    <div class="font-bold text-sm">兔兔 (Usagi)</div>
+                    <div class="text-[10px] text-gray-500 mt-1">「烏拉！！」(大聲應援)</div>
+                </div>
+            </div>
+            <div class="bg-[#F5F5F5] p-3 rounded-xl border border-gray-300 text-xs text-left leading-relaxed">
+                <p class="font-bold text-[#FF85A2] mb-1">🎒 老師悄悄話（遊戲規則）：</p>
+                * 每答對一題可賺取 <b>5個金幣</b>，答錯可以看解釋學會它！<br>
+                * 題目次序已<b>隨機掉亂</b>。答錯的題目會自動進入<b>「錯題本」</b>，隨時可以集中溫習！<br>
+                * 每通過 10 個關卡，就會觸發驚喜的小遊戲賺取額外金幣喔！
+            </div>
+        </div>
+
+        <!-- 答題與主遊戲畫面 -->
+        <div id="view-quiz" class="hidden">
+            <!-- 進度條 -->
+            <div class="flex justify-between items-center text-xs font-bold mb-1">
+                <span id="quiz-progress-text">進度：第 1 / 60 題</span>
+                <span id="quiz-score-text">答對：0 題</span>
+            </div>
+            <div class="w-full bg-[#E0E0E0] h-3 rounded-full overflow-hidden border border-[#6B5B35] mb-4">
+                <div id="quiz-progress-bar" class="bg-[#A5D6A7] h-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <!-- 伙伴對話框 -->
+            <div class="bg-[#F9F9F9] border-2 border-[#6B5B35] rounded-2xl p-3 mb-4 flex items-start gap-3 relative">
+                <div id="partner-avatar" class="text-3xl sm:text-4xl pt-1">🐱</div>
+                <div class="flex-1">
+                    <div id="partner-name" class="font-bold text-xs text-[#FF85A2]">小八 (Hachiware)</div>
+                    <div id="partner-bubble" class="text-xs sm:text-sm italic mt-0.5">「準備好了嗎？我們一起看看這道題吧！」</div>
+                </div>
+            </div>
+
+            <!-- 題目敘述 -->
+            <div class="bg-[#FFFDE7] border-2 border-[#6B5B35] rounded-2xl p-4 mb-4">
+                <p id="question-text" class="text-sm sm:text-base font-bold leading-relaxed">題目載入中...</p>
+            </div>
+
+            <!-- 選項按鈕組 -->
+            <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                <!-- 動態插入選項 -->
+            </div>
+
+            <!-- 小導師解釋區（預設隱藏） -->
+            <div id="explanation-container" class="hidden bg-[#E8F5E9] border-2 border-[#2E7D32] rounded-2xl p-3 mb-4">
+                <div class="flex items-center gap-1 font-bold text-sm text-[#2E7D32] mb-1">
+                    <span>💡</span> 小導師詳細解説：
+                </div>
+                <p id="explanation-text" class="text-xs sm:text-sm leading-relaxed text-[#1B5E20]"></p>
+            </div>
+
+            <!-- 控制按鈕列 -->
+            <div class="flex justify-between items-center gap-3">
+                <button id="btn-toggle-explain" class="hidden bg-white border-2 border-[#6B5B35] px-3 py-2 rounded-xl text-xs font-bold btn-bubbly cursor-pointer hover:bg-gray-100">
+                    🔍 展開/隱藏解説
+                </button>
+                <button id="btn-next" class="hidden ml-auto bg-[#FFB74D] border-2 border-[#6B5B35] px-5 py-2 rounded-xl text-xs sm:text-sm font-bold btn-bubbly cursor-pointer hover:bg-[#FFA726]">
+                    下一關進發 ➡️
+                </button>
+            </div>
+        </div>
+
+        <!-- 錯題本與結算溫習畫面 -->
+        <div id="view-summary" class="hidden text-center py-4">
+            <div class="text-5xl mb-2">🎉</div>
+            <h2 class="text-xl sm:text-2xl font-bold text-[#FF85A2] mb-1">太厲害了！全數挑戰完畢！</h2>
+            <p class="text-sm mb-4">你總共完成了本輪所有題目，做得好！</p>
+            
+            <div class="bg-[#FFF8E1] border-2 border-[#6B5B35] rounded-2xl p-4 mb-6 text-left">
+                <h3 class="font-bold text-sm mb-2 flex items-center gap-1">
+                    <span>📓</span> 你的冒險錯題本記錄：
+                </h3>
+                <p id="wrong-summary-text" class="text-xs sm:text-sm text-gray-600 mb-3">計算中...</p>
+                <div class="flex flex-wrap gap-2">
+                    <button id="btn-start-wrong-mode" class="bg-[#EF5350] text-white border-2 border-[#6B5B35] px-3 py-2 rounded-xl text-xs font-bold btn-bubbly cursor-pointer hover:bg-[#E53935]">
+                        🎯 集中重溫錯題
+                    </button>
+                    <button onclick="restartGame(true)" class="bg-[#66BB6A] text-white border-2 border-[#6B5B35] px-3 py-2 rounded-xl text-xs font-bold btn-bubbly cursor-pointer hover:bg-[#4CAF50]">
+                        🔀 重新掉亂全部再做一次
+                    </button>
+                </div>
+            </div>
+            <button onclick="switchView('char-select')" class="bg-gray-200 border-2 border-[#6B5B35] px-4 py-2 rounded-xl text-xs font-bold btn-bubbly cursor-pointer">
+                返回主選單
+            </button>
+        </div>
+
+        <!-- 補給小商店彈窗 (Modal) -->
+        <div id="shop-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+            <div class="bg-white border-4 border-[#6B5B35] rounded-3xl w-full max-w-md p-4 sm:p-6 chiikawa-card max-h-[85vh] flex flex-col">
+                <div class="flex justify-between items-center border-b-2 border-dashed border-[#6B5B35] pb-3 mb-3">
+                    <h2 class="text-lg font-bold text-[#FF85A2] flex items-center gap-1">🏬 烏薩奇與小八的時事小商店</h2>
+                    <button id="btn-close-shop" class="text-xl font-bold cursor-pointer hover:text-red-500">❌</button>
+                </div>
+                <!-- 零食清單 -->
+                <div class="flex-1 overflow-y-auto pr-1 gap-3 flex flex-col no-scrollbar" id="shop-items-list">
+                    <!-- 動態生成商品 -->
+                </div>
+                <div class="mt-3 pt-3 border-t border-gray-200 text-center text-xs text-gray-500">
+                    買好零食可以和吉伊、小八和兔兔一起分享哦！
+                </div>
+            </div>
+        </div>
+
+        <!-- 額外小遊戲 1 彈窗：兔兔快速拔草大作戰 -->
+        <div id="minigame-weed-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+            <div class="bg-[#E8F5E9] border-4 border-[#6B5B35] rounded-3xl w-full max-w-sm p-5 text-center chiikawa-card">
+                <span class="text-4xl">🐰</span>
+                <h3 class="text-lg font-bold text-[#2E7D32] mt-1">額外小遊戲：兔兔拔草大作戰！</h3>
+                <p class="text-xs text-gray-600 mt-1 mb-4">路上發現了奇幻大雜草！在 6 秒內瘋狂點擊大草，幫兔兔把它拔出來！</p>
+                
+                <!-- 遊戲主體 -->
+                <div class="bg-white border-2 border-[#6B5B35] rounded-2xl p-4 mb-4 relative overflow-hidden">
+                    <div id="weed-target" class="text-5xl my-4 cursor-pointer select-none transform active:scale-95 transition-transform inline-block">🌱</div>
+                    <!-- 進度條 -->
+                    <div class="w-full bg-gray-200 h-3 rounded-full overflow-hidden border border-[#6B5B35]">
+                        <div id="weed-progress" class="bg-[#66BB6A] h-full" style="width: 0%"></div>
+                    </div>
+                    <div class="text-xs mt-2 font-bold" id="weed-timer">剩餘時間：6.0 秒</div>
+                </div>
+                <button id="btn-start-weed" class="bg-[#4CAF50] text-white border-2 border-[#6B5B35] px-4 py-2 rounded-xl text-sm font-bold btn-bubbly cursor-pointer">
+                    開始拔草！
+                </button>
+            </div>
+        </div>
+
+        <!-- 額外小遊戲 2 彈窗：小桃鼠接布丁大賽 -->
+        <div id="minigame-pudding-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+            <div class="bg-[#FFF3E0] border-4 border-[#6B5B35] rounded-3xl w-full max-w-sm p-4 text-center chiikawa-card">
+                <span class="text-4xl">🐿️</span>
+                <h3 class="text-lg font-bold text-[#E65100] mt-1">額外小遊戲：小桃鼠接布丁！</h3>
+                <p class="text-xs text-gray-600 mt-1 mb-3">左右滑動/拖曳底部的小桃鼠，接住掉下來的布丁！漏掉3個就結束囉！</p>
+                
+                <!-- Canvas 遊戲畫布 -->
+                <div class="bg-white border-2 border-[#6B5B35] rounded-xl overflow-hidden mb-3 relative">
+                    <canvas id="pudding-canvas" width="320" height="240" class="w-full block bg-[#FFFDE7]"></canvas>
+                </div>
+                <div class="flex justify-between items-center px-1 mb-3">
+                    <span class="text-xs font-bold" id="pudding-score">得分：0</span>
+                    <span class="text-xs font-bold text-red-500" id="pudding-lives">生命：❤️❤️❤️</span>
+                </div>
+                <button id="btn-start-pudding" class="bg-[#FF9800] text-white border-2 border-[#6B5B35] px-4 py-2 rounded-xl text-sm font-bold btn-bubbly cursor-pointer w-full">
+                    開始接布丁！
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 底部靜態版權 -->
+    <div class="text-center text-xs text-gray-400 mt-4">
+        © 2026 常常科時事教學遊戲小組 | 題目取材自 2026年3-5月時事常識題_Answer.pdf
+    </div>
+
+    <!-- 核心 JavaScript 邏輯 -->
+    <script>
+        // --- 1. 完整的 60 條時事常識題庫 (包含詳盡小導師解說) ---
+        const originalRawDatabase = [
+            { id: 1, q: "國泰航空及香港快運宣布，自2026年5月16日起下調乘客的甚麼收費？", a: "機票稅", b: "燃油附加費", c: "行李超重費", d: "機場建設費", ans: "b", explain: "因為國際原油價格變動，航空公司在5月中決定減低「燃油附加費」，這樣大家買機票出門旅遊時就可以省下一些旅費囉！" },
+            { id: 2, q: "Google AI 推出哪項工具，利用AI技術預測全球洪水風險？", a: "Water Guard", b: "Rain Map", c: "Flood Hub", d: "Storm Watch", ans: "c", explain: "Flood 在英文裡就是水災、洪水的意。Google 研發的「Flood Hub」平台利用厲害的人工智能技術，提早向世界各地發出水災預警，保護大家的生命財產安全。" },
+            { id: 3, q: "隨着夏季來臨，各國氣候專家警告2026年可能受甚麼氣候現象影響，導致極端高溫？", a: "沙塵暴", b: "北極震盪", c: "厄爾尼諾現象", d: "拉尼娜現象", ans: "c", explain: "「厄爾尼諾現象」會讓太平洋東部的海水溫度異常變暖，引發全球氣候異常，這也是造成夏季常常出現極端高溫與極端天氣的常見原因喔！" },
+            { id: 4, q: "中國發射了哪一型號的新衛星，以增強全球導航服務？", a: "天問衛星", b: "神舟衛星", c: "導航衛星", d: "北斗衛星", ans: "d", explain: "中國自主研發的全球衛星導航系統叫做「北斗」。新導航衛星的發射，能讓我們日常在使用手機地圖定位、車輛導航時變得更加精準、穩定！" },
+            { id: 5, q: "特區政府目前正就哪一項規劃進行諮詢，重點關注醫療、教育及就業等民生範疇？", a: "綠色城市發展", b: "香港五年規劃", c: "十年基建規劃", d: "科技創新藍圖", ans: "b", explain: "特區政府推行的「香港五年規劃」是為未來幾年的民生與城市發展定下大方向，這與我們每個人上學讀書、看醫生和未來長大後工作都息息相關。" },
+            { id: 6, q: "為了優化二元優惠計劃（即長者乘車優惠），政府計劃在2026年4月實施甚麼新方案？", a: "增加罰款方案", b: "免費乘車方案", c: "兩蚊兩折方案", d: "減少補貼方案", ans: "c", explain: "為了解決「2蚊搭車」帶來的財政負擔，政府推行了「兩蚊兩折方案」，希望在繼續關懷長者與殘疾人士出行的同時，也能更妥善、合理地運用政府公帑。" },
+            { id: 7, q: "市民現在可以使用哪一個手機應用程式直接啟動及登入「稅務易」？", a: "Uber", b: "微信支付", c: "智方便", d: "支付寶", ans: "c", explain: "「智方便」是香港政府推出的數碼身份認證程式，爸爸媽媽現在只要在手機按一下，就能很安全、方便地下載和處理政府的「稅務易」電子文件。" },
+            { id: 8, q: "香港科學家於4月底警告哪種新污染物已進入本地水域？", a: "玻璃砂", b: "鐵鏽", c: "木頭碎", d: "納米塑料", ans: "d", explain: "塑膠垃圾在海中被曬乾、摩擦後，會分解成比肉眼還要小的「納米塑料」。這些微小的污染物一旦被魚類吃下，就會進入食物鏈，最終影響環境與人類健康！" },
+            { id: 9, q: "為了確保香港在國際經濟波動下保持財政穩健，立法會正加緊審議政府哪一項核心預算草案？", a: "交通罰款條例", b: "外匯管制條例", c: "公眾假期條例", d: "撥款條例草案", ans: "d", explain: "「撥款條例草案」就像是整個香港政府的記帳本和年度預算書，必須經過立法會仔細審議通過，政府各個部門（如教育、醫療）才有資金去推行政策。" },
+            { id: 10, q: "香港衛生署控煙酒辦公室除了提供免費戒煙熱線，還轉介哪種具中國傳統特色的戒煙服務？", a: "催眠戒煙", b: "芳香療法", c: "音樂治療", d: "中醫針灸戒煙", ans: "d", explain: "中醫針灸是源遠流長的中華傳統醫學。科學研究發現，透過微細的針刺激身體特定穴位，可以有效幫助吸煙者減輕戒煙時產生的不適感與煙癮。" },
+            { id: 11, q: "根據新條例，市民若在香港公眾地方被發現隨身攜帶少量電子煙煙彈，定額罰款為多少港元？", a: "1500", b: "3000", c: "5000", d: "8000", ans: "b", explain: "為保障市民健康、推行無煙香港，法例實施了更嚴格的措施。違例在公眾地方攜帶新興吸煙產品（如電子煙煙彈），定額罰款已提高至港幣 $3000 元。" },
+            { id: 12, q: "新控煙措施實施後，外地訪港旅客攜帶電子煙入境香港會怎樣？", a: "只會被沒收", b: "額外繳稅", c: "免稅攜帶一個", d: "同樣屬於違法犯罪", ans: "d", explain: "新法例是一視同仁的。不管是香港本地居民還是外地來的遊客，只要攜帶電子煙入境香港，都屬於違法犯罪行為，大家記得要提醒親戚朋友！" },
+            { id: 13, q: "哪位香港歌手獲邀擔任保安局「正向引導」計劃的導師？", a: "郭富城", b: "陳奕迅", c: "張敬軒", d: "姜濤", ans: "c", explain: "歌手張敬軒因為正面、健康的形象與豐富的人生經歷，應邀擔任保安局計劃的導師，希望能透過自身的分享，帶領香港青少年建立樂觀正向的人生觀。" },
+            { id: 14, q: "在第98屆奧斯卡頒獎禮中，韓國動畫電影《KPop Demon Hunters》獲得了甚麼獎項？", a: "最佳動畫長片", b: "最佳電影", c: "最佳配音片", d: "最佳外語片", ans: "a", explain: "奧斯卡是全球電影界的最高榮譽之一。這部結合了近年大受歡迎的韓國流行音樂（K-Pop）元素與魔幻冒險的動畫，成功奪下了「最佳動畫長片」大獎！" },
+            { id: 15, q: "近期受到伊朗與美國衝突升溫影響，哪一個國際重要海峽的航運嚴重受阻，並引發全球石油危機？", a: "馬六甲海峽", b: "直布羅陀海峽", c: "蘇伊士運河", d: "霍爾木茲海峽", ans: "d", explain: "「霍爾木茲海峽」位於中東地區，是全球運送石油最密集、最關鍵的「海上生命線」。這裡一旦因衝突受阻，全球的石油供應與油價就會受到巨大衝擊。" },
+            { id: 16, q: "在2026年初爆紅、俗稱「小龍蝦」的最新AI代理名稱是甚麼？", a: "OpenClaw", b: "AutoGPT", c: "Gemini", d: "LangChain", ans: "a", explain: "「OpenClaw」的英文名字裡包含了 Claw（意指鰲或爪子），所以網路上大家都非常親切、幽默地稱呼這款新爆紅的人工智能工具為「小龍蝦」。" },
+            { id: 17, q: "面對適齡學童人口減少，香港教育局宣布下學年共有多少間公立小學因收生不足，在小一派位中獲派「0班」？", a: "5間", b: "10間", c: "15間", d: "20間", ans: "c", explain: "由於香港出生率近年持續下降，學童人口變少，今年有 15 間公立小學因為收生人數達不到基本底線，在小一派位中暫時無法開辦小一班級。" },
+            { id: 18, q: "2026年現任香港立法會主席是哪一位？", a: "陳茂波", b: "李家超", c: "李慧瓊", d: "鄧炳強", ans: "c", explain: "立法會主席負責主持立法會會議與維持議會秩序。現時這個重要職位是由李慧瓊女士擔任（行政長官是李家超、財政司司長是陳茂波）。" },
+            { id: 19, q: "在最新「世界最美麗大學校園」排行榜中，香港哪一所大學名列全球第17位，成為亞洲區排名最高的學府？", a: "香港理工大學", b: "香港科技大學", c: "香港中文大學", d: "香港大學", ans: "b", explain: "位於清水灣山坡上的「香港科技大學」，因為依山傍海、擁有無敵的無敵海景與現代化建築，在這次國際評選中名列全球第17位，成為亞洲第一美校園！" },
+            { id: 20, q: "香港花卉展覽每年3月在哪裡舉行？", a: "屯門公園", b: "大埔海濱公園", c: "維多利亞公園", d: "沙田公園", ans: "c", explain: "位於銅鑼灣的「維多利亞公園」交通方便、場地寬敞，是香港每年舉辦花卉展覽的固定地點，每年都會吸引幾十萬市民去觀賞彩色花海與拍照。" },
+            { id: 21, q: "為了推動智慧城市發展，香港政府規定所有的士4月1日起必須提供至少多少種電子支付方式？", a: "1種", b: "2種", c: "4種", d: "5種", ans: "b", explain: "政府規定的士一定要安裝並提供至少「2種」或以上的電子支付（例如八達通、信用卡或二維碼支付），這樣市民出門忘記帶現金也可以輕鬆坐車。" },
+            { id: 22, q: "香港醫療設施不斷完善，哪一家新建公立醫院預計於2026年10月起分階段投入服務？", a: "廣華醫院新大樓", b: "屯門醫院擴建工程", c: "啟德醫院", d: "瑪麗醫院", ans: "c", explain: "位於啟德發展區的新建大型公立醫院被命名為「啟德醫院」，它規模宏大並配備了許多最新的智能醫療設施，預計在10月起開始分階段服務市民。" },
+            { id: 23, q: "香港政府宣布法定最低工資將由5月1日起上調至每小時多少元？", a: "$40", b: "$43.1", c: "$55.8", d: "$66.8", ans: "b", explain: "為了更好地保障基層勞工的生活開支，政府將法定最低工資由原本的水平調整、上調到每小時 $43.1 元，讓基層打工仔的付出能獲得更合理的報酬。" },
+            { id: 24, q: "美國《福布斯》最新公布的全球富豪榜中，哪一位科技巨頭蟬聯榜首，身家突破8,000億美元？", a: "扎克伯格(Mark Zuckerberg)", b: "馬斯克(Elon Musk)", c: "比爾·蓋茨(Bill Gates)", d: "傑夫・貝佐斯(Jeff Bezos)", ans: "b", explain: "經營特斯拉（Tesla）電動車和 SpaceX 太空火星公司的科技巨頭「馬斯克（Elon Musk）」，因為公司股票大漲，再度蟬聯成為世界首富。" },
+            { id: 25, q: "2026年FIFA世界盃由三個國家合辦，當中不包括哪一個國家？", a: "加拿大", b: "巴西", c: "墨西哥", d: "美國", ans: "b", explain: "2026年的世界盃足球賽非常特別，是由北美洲的美國、加拿大和墨西哥三個國家共同聯合舉辦。南美洲的「巴西」雖然足球很厲害，但今年不是主辦國。" },
+            { id: 26, q: "政府宣布煞停原定今年9月推出的甚麼博彩？", a: "籃球", b: "足球", c: "羽毛球", d: "乒乓球", ans: "a", explain: "政府在聆聽了社會各界、家長與學校的意見後，為了防止賭博風氣在青少年團體或校園中蔓延，決定煞停（取消）原定要推行的「籃球」合法博彩項目。" },
+            { id: 27, q: "中國哪一位跳水運動員疑遭網絡霸凌？", a: "伏明霞", b: "李晨顥", c: "全紅嬋", d: "何詩蓓", ans: "c", explain: "在奧運會上以「水花消失術」驚豔全球的金牌跳水運動員「全紅嬋」，近期在網絡上受到一些不理智網民的惡意批評。這提醒我們網上發言也要保持禮貌和尊重！" },
+            { id: 28, q: "以下哪個國家遭美國實施石油禁運而發生全國大停電？", a: "美國", b: "古巴", c: "菲律賓", d: "日本", ans: "b", explain: "位於加勒比海的島國「古巴」，因為發電廠設備老化，加上長期遭到美國實施嚴厲的石油禁運與經濟封鎖，缺乏發電燃料，導致全國陷入了黑暗的大停電。" },
+            { id: 29, q: "以下哪兩個國家因軍事衝突持續，造成全球石油價格大幅波動？", a: "俄羅斯及烏克蘭", b: "杜拜及伊朗", c: "美國及伊朗", d: "美國及俄羅斯", ans: "c", explain: "美國與伊朗在中東地區的軍事對峙與衝突升溫，威脅到周邊主要原油出產國的安全，導致國際原油市場非常緊張，全球石油價格因此大幅上下波動。" },
+            { id: 30, q: "香港國際機場二號客運大樓將於2026年何時正式啟用？", a: "5月5日", b: "5月27日", c: "6月4日", d: "6月18日", ans: "b", explain: "擴建後的香港國際機場二號客運大樓（T2）定於 2026 年 5 月 27 日正式開門啟用。這標誌著香港的三跑道系統全面投入運作，能接待更多環球旅客！" },
+            { id: 31, q: "政府擬修例容許狗隻進入食肆，獲批准食肆會有明確標識。首階段擬設多少個名額？", a: "100至200", b: "200至500", c: "500至1000", d: "1000至1500", ans: "c", explain: "為了打造寵物友善城市，政府首階段計劃發牌容許「500至1000」間餐廳讓市民帶愛犬進入。這些餐廳門口都會貼上明確標識，方便市民識別。" },
+            { id: 32, q: "今年4月底，荷蘭郵郵輪「洪迪厄斯號」爆發哪個病毒？", a: "沙士病毒", b: "諾卡病毒", c: "寨卡病毒", d: "漢坦病毒", ans: "d", explain: "「漢坦病毒」主要透過老鼠等囓齒類動物的排泄物或分泌物傳播。這次在荷蘭郵輪上爆發，提醒我們出外旅遊時，一定要特別注意飲食與環境衛生。" },
+            { id: 33, q: "AI 工具 OpenClaw，俗稱「小龍蝦」，是由哪公司或人物研發？", a: "Google", b: "一名內地中學生", c: "微軟", d: "一名奧地利工程師", ans: "d", explain: "出乎許多科技大企業的預料，這款在2026年初表現驚豔、爆紅的 AI 工具 OpenClaw，居然是由「一名奧地利工程師」自己在屋子裡獨立研發出來的！" },
+            { id: 34, q: "美國加州提出法案草擬禁止哪些年齡以下的人使用社交媒體？", a: "12歲", b: "14歲", c: "16歲", d: "18歲", ans: "c", explain: "美國加州政府認為年紀太小、過度使用社交媒體（如IG、TikTok）會嚴重影響學童的心理健康和專注力，因此擬立法禁止「16歲」以下未成年人使用。" },
+            { id: 35, q: "美國國防部公開逾160份甚麼主題的絕密檔案，引發全球熱議？", a: "絕種動物檔案", b: "UFO 檔案", c: "名人檔案", d: "前總統檔案", ans: "b", explain: "神祕的不明飛行物（UFO）和外星人傳說大家都很好奇！美國國防部這次一口氣公開了 160 多份以前藏起來的「UFO 絕密調查檔案」，引發科學界熱烈討論。" },
+            { id: 36, q: "哪個品牌的朱古力在復活節期間損失高速約12噸，即約41萬條朱古力？", a: "Kit Kat", b: "M&M", c: "Godiva", d: "Meiji", ans: "a", explain: "一輛載滿「Kit Kat」巧克力的貨車在復活節前的公路意外中翻側，導致高達12噸（大約41萬條）巧克力散落損毀，這真是一場讓人覺得好可惜的「甜蜜意外」。" },
+            { id: 37, q: "香港政府預告加強規管網吧，可能禁止網吧提供甚麼服務，以保障青少年安全？", a: "免費上網", b: "住宿服務", c: "食物外賣", d: "電競比賽", ans: "b", explain: "部分傳統網吧為了吸引顧客，私下提供類似旅館的「住宿過夜服務」，這容易產生消防和治安隱患。政府打算禁止這項服務，以保障經常出入的青少年安全。" },
+            { id: 38, q: "政府建議將網吧、夾公仔機店及哪類店舖納入發牌制度，以加強消防與安全檢查？", a: "遊戲機中心", b: "文具店", c: "彈珠機店", d: "補習社", ans: "c", explain: "像「彈珠機店」和夾公仔店這類娛樂場所平時人流較多。將它們納入發牌制度規管後，政府消防員就能定期去檢查通道和滅火設備，確保大家玩得安心。" },
+            { id: 39, q: "大埔宏福苑火災獨立調查委員會聽證會揭露，屋苑消防系統曾停用多久？", a: "1個月", b: "3個月", c: "半年", d: "1年", ans: "c", explain: "調查發現該屋苑的消防警報和灑水系統居然壞了並「停用了半年」之久都沒有修好！這在火災發生時是非常危險的，大家平時也要多留意大廈的消防燈有沒有亮起。" },
+            { id: 40, q: "香港的士強制實施電子支付後，須提供至少兩種支付方式，其中一種是二維碼支付，另一種是甚麼？", a: "非二維碼支付", b: "現金券支付", c: "八達通免費支付", d: "海外銀行支票", ans: "a", explain: "除了掃描 QR Code（二維碼）之外，的士還必須提供「非二維碼支付」（例如直接拍八達通卡、感應式信用卡或 Apple Pay），滿足不同市民和遊客的乘車習慣。" },
+            { id: 41, q: "立法會通過約18億元柴油補貼，合資格車輛每公升可獲補貼多少元？", a: "1元", b: "2元", c: "3元", d: "5元", ans: "c", explain: "為了減輕小巴司機、貨車司機叔叔們因為油價上漲帶來的沉重負擔，立法會通過了補貼方案，合資格的商業柴油車輛每加一公升柴油就能獲得「3元」補貼。" },
+            { id: 42, q: "政府計劃在古洞北興建的新體育設施，主要包括劍擊場地及哪項設施？", a: "滑雪場", b: "國際級游泳館", c: "賽車場", d: "高爾夫球場", ans: "b", explain: "配合新市鎮發展，政府將在古洞北興建大型體育中心，除了有香港近年屢奪金牌的「劍擊項目訓練場」之外，還會興建一座「國際級標準的游泳館」。" },
+            { id: 43, q: "政府向宏福苑業主發出甚麼文件，以處理後續收購安排？", a: "割款通知書", b: "收購建議書", c: "退租通知書", d: "維修報價單", ans: "b", explain: "為了安置受屋苑嚴重火災和結構影響的居民，政府主動向業主們發出了正式的「收購建議書」，提出合理的收購賠償價格，協助大家重新安頓生活。" },
+            { id: 44, q: "警方在5月拘捕一名12歲中一男生，他涉嫌在網上發放與甚麼有關的危險片段？", a: "自製炸藥", b: "偷竊教學", c: "非法賽車", d: "校園欺凌", ans: "a", explain: "網絡世界資訊繁多，但有些事情絕對不能亂學！這名12歲男生因為在網絡散播教人「自製炸藥」的極度危險影片而被捕。我們上網時看到危險影片也要立刻檢舉！" },
+            { id: 45, q: "3月初香港上演「血月」天文現象，這是指哪一種天文現象？", a: "日偏食", b: "月全食", c: "流星雨", d: "超級月亮", ans: "b", explain: "當發生「月全食」時，地球完全擋住了太陽直射月球的光線，只有少部分經過大氣層折射的紅光投射在月球上，這時候月亮看起來就會呈現暗紅色，俗稱血月。" },
+            { id: 46, q: "「藝術三月」期間，哪個香港藝術文化場地舉辦「夜不同」活動，鼓勵公眾探索藝術世界？", a: "香港文化中心", b: "M+", c: "香港科學館", d: "香港太空館", ans: "b", explain: "位於西九文化區的「M+ 視覺文化博物館」特別在週末晚上延長開放，並舉辦「夜不同」音樂與燈光藝術活動，讓市民可以在輕鬆的夜間氣氛下接觸現代藝術。" },
+            { id: 47, q: "中國「神舟二十三號」載人飛船任務中，哪位太空人以載荷專家身份參與任務，被視為香港首位執行載人航天任務的太空人？", a: "黎家盈", b: "張志遠", c: "朱楊柱", d: "黎明詩", ans: "a", explain: "這是一件載入香港史冊的超級大喜事！香港女科學家「黎家盈」通過了國家太空人極其嚴格的體能與科學篩選，正式代表香港上太空執行神舟二十三號科研任務！" },
+            { id: 48, q: "美國「阿提密斯二號」載人繞月任務成功後，NASA提出未來的重要目標是甚麼？", a: "登陸火星", b: "建造海底城市", c: "發展無人駕駛汽車", d: "開發高速鐵路", ans: "a", explain: "重返月球只是人類探索深空的第一步！美國太空總署（NASA）表示，「阿提密斯」绕月計劃成功後，他們的下一個終極宏大目標，就是把人類宇航員送上「火星」。" },
+            { id: 49, q: "美國總統特朗普相隔九年再度訪華，行程為期多少日？", a: "1日", b: "2日", c: "3日", d: "7日", ans: "c", explain: "大國元首之間的互相訪問對於世界和平與經濟非常關鍵。美國總統特朗普相隔九年再度來到中國北京進行正式訪問，這趟外交行程一共為期「3天」。" },
+            { id: 50, q: "中國於2026年5月成功發射「神舟二十三號」載人飛船，發射地點是哪裡？", a: "文昌航天發射場", b: "酒泉衛星發射中心", c: "太原衛星發射中心", d: "西昌衛星發射中心", ans: "b", explain: "中國所有的「神舟」系列載人飛船，都是在位於甘肅省西北部戈壁沙漠中的「酒泉衛星發射中心」發射升空的。這裡擁有全中國最完善的載人航天發射設施。" },
+            { id: 51, q: "神舟二十三號載人飛船由哪一款運載火箭發射升空？", a: "長征二號F遙二十三運載火箭", b: "長征五號B運載火箭", c: "天問一號火箭", d: "北斗運載火箭", ans: "a", explain: "長征二號F運載火箭因為安全可靠、成功率高，被親切地稱為中國載人航天的「神箭」。這次發射任務採用的精準型號就是「長征二號F遙二十三」。" },
+            { id: 52, q: "香港政府透過「EV屋苑充電易資助計劃」，主要資助現有私人住宅樓宇停車場安裝甚麼基礎設施？", a: "電動車洗車機", b: "充電基礎設施", c: "太陽能車頂", d: "自動駕駛雷達", ans: "b", explain: "為了解決電動車充電位不足的問題，政府拿出資金資助舊式私人屋苑停車場安裝「充電基礎設施」（例如鋪設電線和變壓器），方便居民日後購買環保電動車。" },
+            { id: 53, q: "哪項人工智能服務於2026年3月中至5月間逐步開放予香港用戶使用？", a: "Google Gemini", b: "WhatsApp Pay", v: "Zoom Classroom", d: "YouTube Kids", ans: "a", explain: "Google 研發的最新旗艦級 AI 人工智能助理「Google Gemini」在春季正式開放給香港地區用戶。它會寫文章、查資料、做翻譯，是強大的數位學習幫手。" },
+            { id: 54, q: "香港哪種交通工具推出全新手機應用程式，提供預計到站時間及終點站資訊？", a: "的士", b: "電車", c: "渡輪", d: "小巴", ans: "b", explain: "在港島行駛、俗稱「叮叮」的傳統香港電車，雖然已經有一百多年歷史，但也跟上新科技，推出了全新手機 App，讓小學生和市民能實時查到下一班車幾點到站。" },
+            { id: 55, q: "2026年2月，哪間媒體公司宣布達成協議，擬以約1,100億美元收購華納兄弟探索公司？", a: "Netflix", b: "迪士尼", c: "派拉蒙天舞", d: "索尼影業", ans: "c", explain: "影視超級大巨頭「派拉蒙天舞（Paramount Skydance）」在2月宣布出資高達 1100 億美元收購擁有哈利波特、DC英雄的華納兄弟。這項收購將震撼全球好萊塢電影圈！" },
+            { id: 56, q: "今年維園花卉展於3月展開，今年的主題花是甚麼？", a: "紫羅蘭", b: "玫瑰", c: "向日葵", d: "鬱金香", ans: "a", explain: "2026年香港花卉展覽的主題花是色彩高雅迷人、花語代表「永恆的美麗與承諾」的「紫羅蘭」。整個維多利亞公園都被佈置成一大片紫色的童話世界。" },
+            { id: 57, q: "哪位歌手在啟德體育園舉行演唱會，成為該場地啟用後的重點盛事？", a: "孫燕姿", b: "容祖兒", c: "張學友", d: "林家謙", ans: "a", explain: "全新落成的全港最大體育與娛樂地標——啟德體育園正式啟用！華語歌壇天后「孫燕姿」成為首批在體育園主場館舉辦萬人超級演唱會的重量級歌手。" },
+            { id: 58, q: "哪個科技城將成為香港融入國家發展大局的橋頭堡？", a: "數碼港科技城", b: "啟德科技城", c: "新田科技城", d: "將軍澳科技城", ans: "c", explain: "位於落馬洲一帶、緊鄰深圳的「新田科技城」是北部都會區的心臟項目，它將成為香港對接大灣區創科產業、吸引全球頂尖創科人才的最核心「橋頭堡」。" },
+            { id: 59, q: "哪項大型國際體育賽事獲頒授「M」品牌地位，於4月17至19日在港舉行？", a: "香港馬拉松", b: "香港國際七人欖球賽", c: "香港網球公開賽", d: "香港高爾夫球公開賽", ans: "b", explain: "「香港國際七人欖球賽」是香港獲頒「M」品牌（代表國際重大體育盛事）的體育王牌項目，每年4月都會吸引成千上萬的全球球迷裝扮成各種奇裝異服來港狂歡。" },
+            { id: 60, q: "美以對伊朗的軍事衝突是於2026年哪個月份展開？", a: "1月", b: "2月", c: "4月", d: "6月", ans: "b", explain: "這場引發全球關注與中東局勢緊張的軍事衝突是在 2026 年的「2月」正式升級展開的。我們在學習常識的同時，也要一起祈求世界和平，沒有戰爭。" }
+        ];
+
+        // --- 2. 商店商品數據 ---
+        const shopItems = [
+            { id: "item1", name: "草莓香草冰淇淋 🍓", price: 20, desc: "小八最想買來和大家在溪邊分享的冰涼甜點！" },
+            { id: "item2", name: "栗子前輩特製紅豆餅 🫓", price: 35, desc: "吃一口就能充滿力氣，常常科考試拿 100 分！" },
+            { id: "item3", name: "巨型星空蜂蜜布丁 🍮", price: 50, desc: "小桃鼠看到會高興得一邊搖尾巴一邊假裝生氣！" },
+            { id: "item4", name: "大狂歡拉炮壽司組合 🍣", price: 90, desc: "順利通關 60 題時事題後的終極大餐，烏拉！" }
+        ];
+
+        // --- 3. 遊戲運行狀態變數 ---
+        let currentQuestionsList = []; // 當前要跑的題目數組（可能是全部亂序，也可能是錯題本）
+        let currentQuizIndex = 0;
+        let coins = 0;
+        let correctAnswersCount = 0;
+        let selectedCharacter = 'hachiware';
+        let wrongQuestionIds = [];     // 存放答錯題目的ID歷史紀錄
+        let isWrongQuestionMode = false; // 是否處於單獨重溫錯題模式
+
+        // 伙伴文本設定
+        const characterConfigs = {
+            chiikawa: { name: "吉伊 (Chiikawa)", avatar: "🐹", color: "#FF85A2", greet: "「哇、哇哇…！（翻開課本，指著題目露出亮晶晶的眼神，陪你一起加油！）」" },
+            hachiware: { name: "小八 (Hachiware)", avatar: "🐱", color: "#3399FF", greet: "「這道常常科時事題很有趣呢！不要緊，我們一起動腦筋想想看吧！」" },
+            usagi: { name: "兔兔 (Usagi)", avatar: "🐰", color: "#FFA726", greet: "「烏拉！！呀哈！！（一邊轉動除草棒，一邊大聲叫喊為你助威！）」" }
+        };
+
+        // --- 4. Web Audio API 音效生成器 (純程式碼合成，免外部連結) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(type) {
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                if (type === 'correct') {
+                    // 答對：清脆的上升雙音
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+                    osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1); // E5
+                    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.25);
+                } else if (type === 'wrong') {
+                    // 答錯：沉悶的下降音
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, audioCtx.currentTime); // A3
+                    osc.frequency.linearRampToValueAtTime(110, audioCtx.currentTime + 0.3);
+                    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.35);
+                } else if (type === 'coin') {
+                    // 獲得金幣：叮噹聲
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(987.77, audioCtx.currentTime); // B5
+                    osc.frequency.setValueAtTime(1318.51, audioCtx.currentTime + 0.08); // E6
+                    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.2);
+                } else if (type === 'gameover') {
+                    // 大通關：歡樂短旋律
+                    osc.type = 'triangle';
+                    const notes = [523.25, 587.33, 659.25, 783.99];
+                    notes.forEach((freq, i) => {
+                        const oscN = audioCtx.createOscillator();
+                        const gainN = audioCtx.createGain();
+                        oscN.type = 'triangle';
+                        oscN.frequency.value = freq;
+                        oscN.connect(gainN);
+                        gainN.connect(audioCtx.destination);
+                        gainN.gain.setValueAtTime(0.15, audioCtx.currentTime + i*0.1);
+                        oscN.start(audioCtx.currentTime + i*0.1);
+                        oscN.stop(audioCtx.currentTime + i*0.1 + 0.15);
+                    });
+                }
+            } catch(e) { console.log("音效播放暫時受阻。"); }
+        }
+
+        // --- 5. 工具函數：數組隨機打亂 (Fisher-Yates Shuffle) ---
+        function shuffleArray(array) {
+            let arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // --- 6. 畫面切換控制 ---
+        function switchView(viewId) {
+            document.getElementById('view-char-select').classList.add('hidden');
+            document.getElementById('view-quiz').classList.add('hidden');
+            document.getElementById('view-summary').classList.add('hidden');
+            
+            document.getElementById(`view-${viewId}`).classList.remove('hidden');
+        }
+
+        // --- 7. 初始化與重新開始遊戲 (核心進階功能：可重覆做題、掉亂次序) ---
+        function restartGame(shouldShuffleAll = true) {
+            currentQuizIndex = 0;
+            correctAnswersCount = 0;
+            isWrongQuestionMode = false;
+            
+            document.getElementById('game-title-text').innerText = "常常科時事大冒險";
+            document.getElementById('mode-badge').innerText = "目前模式: 全能冒險挑戰";
+            document.getElementById('mode-badge').className = "text-xs text-gray-500";
+
+            if (shouldShuffleAll) {
+                // 將原始60道題目次序完全掉亂
+                currentQuestionsList = shuffleArray(originalRawDatabase);
+            } else {
+                currentQuestionsList = [...originalRawDatabase];
+            }
+
+            updateScoreDashboard();
+            loadQuestion();
+            switchView('quiz');
+        }
+
+        // 選擇角色
+        function selectCharacter(charKey) {
+            selectedCharacter = charKey;
+            const config = characterConfigs[charKey];
+            
+            // 更新答題介面中的伙伴樣貌
+            document.getElementById('partner-avatar').innerText = config.avatar;
+            document.getElementById('partner-name').innerText = config.name;
+            document.getElementById('partner-name').style.color = config.color;
+            document.getElementById('partner-bubble').innerText = config.greet;
+            
+            // 開始全新的一輪亂序遊戲
+            restartGame(true);
+        }
+
+        // 更新頂部與內部計分板
+        function updateScoreDashboard() {
+            document.getElementById('coin-count').innerText = coins;
+            document.getElementById('quiz-score-text').innerText = `答對：${correctAnswersCount} 題`;
+            
+            const total = currentQuestionsList.length;
+            if(total > 0) {
+                document.getElementById('quiz-progress-text').innerText = `進度：第 ${currentQuizIndex + 1} / ${total} 題`;
+                const percentage = (currentQuizIndex / total) * 100;
+                document.getElementById('quiz-progress-bar').style.width = `${percentage}%`;
+            }
+        }
+
+        // --- 8. 載入當前題目與選項 ---
+        function loadQuestion() {
+            // 隱藏解釋區與下一題按鈕
+            document.getElementById('explanation-container').classList.add('hidden');
+            document.getElementById('btn-toggle-explain').classList.add('hidden');
+            document.getElementById('btn-next').classList.add('hidden');
+            
+            if (currentQuestionsList.length === 0) {
+                document.getElementById('question-text').innerText = "目前沒有任何題目喔！";
+                return;
+            }
+
+            const currentData = currentQuestionsList[currentQuizIndex];
+            document.getElementById('question-text').innerText = `【第 ${currentData.id} 題】${currentData.q}`;
+            
+            // 建立四個選項
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            
+            const choices = [
+                { key: 'a', text: currentData.a },
+                { key: 'b', text: currentData.b },
+                { key: 'c', text: currentData.c },
+                { key: 'd', text: currentData.d }
+            ];
+
+            choices.forEach(ch => {
+                const btn = document.createElement('button');
+                btn.className = "choice-btn text-left bg-white border-2 border-[#6B5B35] p-3 rounded-2xl text-xs sm:text-sm font-bold btn-bubbly cursor-pointer hover:bg-[#FFFDE7] transition-colors flex items-center gap-2";
+                btn.innerHTML = `<span class="bg-gray-100 border border-gray-400 w-6 h-6 rounded-full flex items-center justify-center text-xs uppercase">${ch.key}</span> <span>${ch.text}</span>`;
+                btn.onclick = () => checkAnswer(ch.key, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            updateScoreDashboard();
+            
+            // 動態調整伙伴對話（小插曲）
+            if (currentQuizIndex > 0 && currentQuizIndex % 3 === 0) {
+                const phrases = [
+                    "「進行得很順利呢，打起精神看這題！」",
+                    "「哇！不知不覺來到這裡了，你真厲害！」",
+                    "「多看時事常識，頭腦會變得像小桃鼠一樣靈活喔！」"
+                ];
+                document.getElementById('partner-bubble').innerText = phrases[Math.floor(Math.random()*phrases.length)];
+            }
+        }
+
+        // --- 9. 檢查答案與金幣發放 ---
+        function checkAnswer(selectedKey, clickedBtn) {
+            const currentData = currentQuestionsList[currentQuizIndex];
+            const allButtons = document.querySelectorAll('.choice-btn');
+            
+            // 凍結所有選項不能再點擊
+            allButtons.forEach(b => b.removeAttribute('onclick'));
+            
+            // 設定小導師解説文字
+            document.getElementById('explanation-text').innerText = currentData.explain;
+            document.getElementById('explanation-container').classList.remove('hidden');
+            document.getElementById('btn-toggle-explain').classList.remove('hidden');
+            document.getElementById('btn-next').classList.remove('hidden');
+
+            if (selectedKey === currentData.ans) {
+                // 答對了！
+                clickedBtn.classList.remove('bg-white', 'hover:bg-[#FFFDE7]');
+                clickedBtn.classList.add('bg-[#C8E6C9]', 'border-[#2E7D32]', 'text-[#1B5E20]');
+                playSound('correct');
+                
+                coins += 5; // 答對賺取 5 個金幣
+                correctAnswersCount++;
+                playSound('coin');
+                
+                document.getElementById('partner-bubble').innerText = "「太棒了！完全答對！金幣 +5 💰！」";
+                
+                // 如果是在錯題本重溫模式中答對了，將其從歷史錯題紀錄中移除
+                if (isWrongQuestionMode) {
+                    wrongQuestionIds = wrongQuestionIds.filter(id => id !== currentData.id);
+                }
+            } else {
+                // 答錯了！
+                clickedBtn.classList.remove('bg-white', 'hover:bg-[#FFFDE7]');
+                clickedBtn.classList.add('bg-[#FFCDD2]', 'border-[#C62828]', 'text-[#B71C1C]');
+                playSound('wrong');
+                
+                // 標示出正確答案
+                allButtons.forEach(b => {
+                    if (b.innerText.trim().toLowerCase().startsWith(currentData.ans)) {
+                        b.classList.add('bg-[#FFF9C4]', 'border-[#F57F17]');
+                    }
+                });
+
+                document.getElementById('partner-bubble').innerText = "「唔…答錯了也沒關係！快看看下面的小導師解説，把它學起來！」";
+                
+                // 將該題ID紀錄入錯題本（去重）
+                if (!wrongQuestionIds.includes(currentData.id)) {
+                    wrongQuestionIds.push(currentData.id);
+                }
+            }
+            
+            document.getElementById('coin-count').innerText = coins;
+        }
+
+        // --- 10. 切換下一關與自動觸發額外小遊戲機制 ---
+        document.getElementById('btn-next').onclick = () => {
+            currentQuizIndex++;
+            const total = currentQuestionsList.length;
+
+            if (currentQuizIndex >= total) {
+                // 當前輪次結束，進入結算重溫畫面
+                playSound('gameover');
+                showSummaryView();
+            } else {
+                // 【觸發小遊戲機制】如果是全能冒險模式下，每10關（即完成了第10, 20, 30, 40, 50題）觸發
+                if (!isWrongQuestionMode && currentQuizIndex > 0 && currentQuizIndex % 10 === 0) {
+                    if (currentQuizIndex === 10 || currentQuizIndex === 30 || currentQuizIndex === 50) {
+                        triggerWeedMiniGame();
+                    } else if (currentQuizIndex === 20 || currentQuizIndex === 40) {
+                        triggerPuddingMiniGame();
+                    }
+                } else {
+                    loadQuestion();
+                }
+            }
+        };
+
+        // 展開/收起解説按鈕
+        document.getElementById('btn-toggle-explain').onclick = () => {
+            const exp = document.getElementById('explanation-container');
+            if (exp.classList.contains('hidden')) {
+                exp.classList.remove('hidden');
+            } else {
+                exp.classList.add('hidden');
+            }
+        };
+
+        // --- 11. 結算畫面與錯題本重溫 (核心功能) ---
+        function showSummaryView() {
+            switchView('summary');
+            const totalWrong = wrongQuestionIds.length;
+            const summaryText = document.getElementById('wrong-summary-text');
+            const btnWrongMode = document.getElementById('start-wrong-mode');
+            
+            if (totalWrong === 0) {
+                summaryText.innerHTML = "🎉 <b>太神奇了！你的錯題本空空如也！</b> 你掌握了全部的時事常識，快去商店買零食大肆慶祝吧！";
+                document.getElementById('btn-start-wrong-mode').classList.add('hidden');
+            } else {
+                summaryText.innerHTML = `你目前累積的錯題本內共有 <b>${totalWrong}</b> 條未完全搞懂的題目。<br>建議點擊下方按鈕進行「集中重溫」，掉亂次序重新挑戰它們！`;
+                document.getElementById('btn-start-wrong-mode').classList.remove('hidden');
+            }
+        }
+
+        // 啟動錯題本模式 (將錯題掉亂次序，獨立重作)
+        document.getElementById('btn-start-wrong-mode').onclick = () => {
+            if (wrongQuestionIds.length === 0) return;
+            
+            // 從原始數據庫中篩選出錯題
+            let filteredWrongQuestions = originalRawDatabase.filter(q => wrongQuestionIds.includes(q.id));
+            
+            // 打亂錯題次序
+            currentQuestionsList = shuffleArray(filteredWrongQuestions);
+            currentQuizIndex = 0;
+            correctAnswersCount = 0;
+            isWrongQuestionMode = true;
+
+            document.getElementById('game-title-text').innerText = "錯題本集中溫習中";
+            document.getElementById('mode-badge').innerText = "目前模式: 錯題重溫重做";
+            document.getElementById('mode-badge').className = "text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-bold border border-red-300";
+
+            loadQuestion();
+            switchView('quiz');
+        };
+
+
+        // --- 12. 商店兌換系統邏輯 ---
+        const shopModal = document.getElementById('shop-modal');
+        document.getElementById('btn-shop').onclick = () => {
+            renderShopItems();
+            shopModal.classList.remove('hidden');
+        };
+        document.getElementById('btn-close-shop').onclick = () => shopModal.classList.add('hidden');
+
+        function renderShopItems() {
+            const listContainer = document.getElementById('shop-items-list');
+            listContainer.innerHTML = '';
+            
+            shopItems.forEach(item => {
+                const div = document.createElement('div');
+                div.className = "bg-[#FFFDE7] border-2 border-[#6B5B35] rounded-2xl p-3 flex justify-between items-center gap-2";
+                div.innerHTML = `
+                    <div class="flex-1">
+                        <h4 class="font-bold text-sm text-[#4A3E1E]">${item.name}</h4>
+                        <p class="text-[11px] text-gray-500 mt-0.5">${item.desc}</p>
+                    </div>
+                    <button onclick="buyItem('${item.id}', ${item.price})" class="bg-[#FFF9C4] border-2 border-[#6B5B35] px-3 py-1.5 rounded-xl text-xs font-bold btn-bubbly cursor-pointer hover:bg-[#FFE082] shrink-0">
+                        💰 ${item.price}
+                    </button>
+                `;
+                listContainer.appendChild(div);
+            });
+        }
+
+        function buyItem(itemId, price) {
+            if (coins >= price) {
+                coins -= price;
+                document.getElementById('coin-count').innerText = coins;
+                playSound('correct');
+                alert(`🎉 成功購買！你和吉伊、小八、兔兔高興地在草地上一起分享了這份美味零食！金幣剩餘：${coins}個。`);
+                renderShopItems();
+            } else {
+                playSound('wrong');
+                alert(`❌ 噢！你的金幣不足呢（目前有 ${coins} 個）。快去多答對幾題時事題，或者在每10關的小遊戲中多賺點金幣吧！`);
+            }
+        }
+
+
+        // --- 13. 額外小遊戲 1：兔兔快速拔草大作戰（代碼邏輯） ---
+        const weedModal = document.getElementById('minigame-weed-modal');
+        let weedClickCount = 0;
+        let weedTimerInterval;
+        let weedTimeLeft = 6.0;
+        const weedNeeded = 15; // 點擊15下通關
+
+        function triggerWeedMiniGame() {
+            weedModal.classList.remove('hidden');
+            document.getElementById('weed-target').style.transform = 'scale(1)';
+            document.getElementById('weed-progress').style.width = '0%';
+            document.getElementById('weed-timer').innerText = `剩餘時間：6.0 秒`;
+            document.getElementById('btn-start-weed').classList.remove('hidden');
+            weedClickCount = 0;
+            weedTimeLeft = 6.0;
+        }
+
+        document.getElementById('btn-start-weed').onclick = () => {
+            document.getElementById('btn-start-weed').classList.add('hidden');
+            
+            // 啟用點擊大草
+            document.getElementById('weed-target').onclick = () => {
+                weedClickCount++;
+                playSound('coin');
+                const pct = Math.min((weedClickCount / weedNeeded) * 100, 100);
+                document.getElementById('weed-progress').style.width = `${pct}%`;
+                
+                // 隨機搖晃動畫效果
+                document.getElementById('weed-target').style.transform = `scale(1.2) rotate(${Math.random()*20 - 10}deg)`;
+                setTimeout(() => { document.getElementById('weed-target').style.transform = 'scale(1) rotate(0deg)'; }, 80);
+
+                if (weedClickCount >= weedNeeded) {
+                    clearInterval(weedTimerInterval);
+                    coins += 20; // 獎勵 20 金幣
+                    document.getElementById('coin-count').innerText = coins;
+                    alert("🐰「呀哈！！」兔兔用力一拔，成功拔出巨型雜草！獲得額外獎勵金幣 20 個！💰");
+                    weedModal.classList.add('hidden');
+                    loadQuestion();
+                }
+            };
+
+            // 啟動計時器
+            weedTimerInterval = setInterval(() => {
+                weedTimeLeft -= 0.1;
+                document.getElementById('weed-timer').innerText = `剩餘時間：${Math.max(weedTimeLeft, 0).toFixed(1)} 秒`;
+                
+                if (weedTimeLeft <= 0) {
+                    clearInterval(weedTimerInterval);
+                    document.getElementById('weed-target').onclick = null;
+                    // 時間到未完成，按比例給予小安慰獎勵
+                    const bonus = Math.floor(weedClickCount / 3);
+                    coins += bonus;
+                    document.getElementById('coin-count').innerText = coins;
+                    alert(`⏰ 時間到！雜草太牢固了，雖然沒能完全拔出，但兔兔感謝你的幫忙，送你安慰獎金幣 ${bonus} 個！💰`);
+                    weedModal.classList.add('hidden');
+                    loadQuestion();
+                }
+            }, 100);
+        };
+
+
+        // --- 14. 額外小遊戲 2：小桃鼠接布丁大賽（Canvas 邏輯） ---
+        const puddingModal = document.getElementById('minigame-pudding-modal');
+        const canvas = document.getElementById('pudding-canvas');
+        const ctx = canvas.getContext('2d');
+        let puddingGameInterval;
+        let puddingScore = 0;
+        let puddingLives = 3;
+        let playerX = 135;
+        const playerWidth = 50;
+        const playerHeight = 25;
+        let puddingsList = [];
+        let isPuddingGameRunning = false;
+
+        function triggerPuddingMiniGame() {
+            puddingModal.classList.remove('hidden');
+            puddingScore = 0;
+            puddingLives = 3;
+            paddingsList = [];
+            playerX = 135;
+            document.getElementById('pudding-score').innerText = `得分：${puddingScore}`;
+            document.getElementById('pudding-lives').innerText = `生命：❤️❤️❤️`;
+            document.getElementById('btn-start-pudding').classList.remove('hidden');
+            drawPuddingInitialState();
+        }
+
+        function drawPuddingInitialState() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // 畫玩家底座（簡化小桃鼠）
+            ctx.fillStyle = "#A1887F";
+            ctx.fillRect(playerX, canvas.height - playerHeight - 5, playerWidth, playerHeight);
+            ctx.fillStyle = "#FFFFFF";
+            ctx.font = "12px sans-serif";
+            ctx.fillText("🐿️小桃鼠", playerX + 3, canvas.height - 12);
+        }
+
+        // 滑鼠與觸控事件監聽
+        function movePlayer(clientX) {
+            if (!isPuddingGameRunning) return;
+            const rect = canvas.getBoundingClientRect();
+            const rootX = clientX - rect.left;
+            // 換算成畫布比例
+            const scaleX = canvas.width / rect.width;
+            playerX = (rootX * scaleX) - (playerWidth / 2);
+            // 防止出界
+            if (playerX < 0) playerX = 0;
+            if (playerX > canvas.width - playerWidth) playerX = canvas.width - playerWidth;
+        }
+        canvas.addEventListener('mousemove', (e) => movePlayer(e.clientX));
+        canvas.addEventListener('touchmove', (e) => {
+            if(e.touches.length > 0) movePlayer(e.touches[0].clientX);
+            e.preventDefault();
+        }, {passive: false});
+
+        document.getElementById('btn-start-pudding').onclick = () => {
+            document.getElementById('btn-start-pudding').classList.add('hidden');
+            isPuddingGameRunning = true;
+            
+            puddingGameInterval = setInterval(() => {
+                // 1. 隨機生成布丁
+                if (Math.random() < 0.04) {
+                    paddingsList.push({ x: Math.random() * (canvas.width - 20), y: 0, speed: 3 + Math.random() * 3 });
+                }
+
+                // 2. 更新與移動佈丁
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // 繪製底座
+                ctx.fillStyle = "#FFB74D";
+                ctx.fillRect(playerX, canvas.height - playerHeight - 5, playerWidth, playerHeight);
+                ctx.fillStyle = "#4A3E1E";
+                ctx.font = "11px sans-serif";
+                ctx.fillText("🐿️ 籃子", playerX + 6, canvas.height - 12);
+
+                for (let i = paddingsList.length - 1; i >= 0; i--) {
+                    let p = paddingsList[i];
+                    p.y += p.speed;
+
+                    // 繪製布丁圖示
+                    ctx.font = "18px sans-serif";
+                    ctx.fillText("🍮", p.x, p.y);
+
+                    // 碰撞檢測：接住布丁
+                    if (p.y >= canvas.height - playerHeight - 15 && p.y <= canvas.height - 5 && p.x + 15 >= playerX && p.x <= playerX + playerWidth) {
+                        paddingsList.splice(i, 1);
+                        puddingScore++;
+                        playSound('coin');
+                        document.getElementById('pudding-score').innerText = `得分：${puddingScore}`;
+                        continue;
+                    }
+
+                    // 漏掉布丁底線
+                    if (p.y > canvas.height) {
+                        paddingsList.splice(i, 1);
+                        puddingLives--;
+                        let heartStr = "";
+                        for(let l=0; l<puddingLives; l++) heartStr += "❤️";
+                        document.getElementById('pudding-lives').innerText = `生命：${heartStr || "❌"}`;
+                        
+                        if (puddingLives <= 0) {
+                            clearInterval(puddingGameInterval);
+                            isPuddingGameRunning = false;
+                            const finalBonus = puddingScore * 3; // 每個布丁換3金幣
+                            coins += finalBonus;
+                            document.getElementById('coin-count').innerText = coins;
+                            alert(`🐿️「哼！算你接得快！」小桃鼠吃得飽飽的。你一共接住 ${puddingScore} 個布丁，獲得額外獎勵金幣 ${finalBonus} 個！💰`);
+                            puddingModal.classList.add('hidden');
+                            loadQuestion();
+                        }
+                    }
+                }
+            }, 1000 / 30); // 30 FPS
+        };
+
+        // --- 15. 預設啟動畫面 ---
+        switchView('char-select');
+    </script>
+</body>
+</html>
